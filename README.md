@@ -5,10 +5,12 @@ Código de tesis (MGO, U. de Chile) sobre diseño y operación bajo incertidumbr
 ```
 .
 ├── data/raw/                 bases anuales SINADER (gi-sinader-AAAA-ckan.xlsx), 2014-2025
+├── data/geo/                 base interna de coordenadas de instalaciones
 ├── R/                        análisis exploratorio (figuras y tablas del anteproyecto)
 │   └── analisis_sinader_rep_v5.R
 ├── python/                   mapas y, más adelante, simulación y optimización
-│   └── irar_map.py
+│   ├── irar_map.py
+│   └── geocodificar.py
 ├── figuras/anteproyecto/     figuras generadas por el script en R
 ├── tablas/anteproyecto/      tablas generadas por el script en R
 ├── outputs/mapas/            mapa interactivo de IRAR y su tabla
@@ -22,26 +24,41 @@ Rscript R/analisis_sinader_rep_v5.R
 ```
 Lee `data/raw/` y escribe en `figuras/anteproyecto/` y `tablas/anteproyecto/`.
 
-## Mapa de la red generador → IRAR (Python)
+## Mapa de la red generador → IRAR → planta (Python)
 ```
 pip install -r requirements.txt
 python python/irar_map.py --data-dir data/raw --out outputs/mapas
 ```
-La primera ejecución lee todos los .xlsx (unos 5 minutos) y guarda un cache en `.cache/` (no versionado); las siguientes tardan segundos. El cache se rehace solo si cambian los archivos.
+La primera ejecución lee todos los .xlsx (unos 7 minutos) y guarda un cache en `.cache/` (no versionado); las siguientes tardan segundos. El cache se rehace solo si cambian los archivos.
 
 Salidas en `outputs/mapas/`:
-- `mapa_IRAR.html`: mapa sobre OpenStreetMap (requiere internet para el fondo) con nodos generadores, nodos IRAR y flujos entre ambos. Filtros por año, material y flujo mínimo; clic en una IRAR muestra solo sus flujos.
-- `irar_tabla.csv`: una fila por IRAR, con toneladas por año y tipo de ubicación.
-- `flujos_generador_irar.csv`: una fila por año, generador, IRAR y material, en toneladas (insumo para calibrar el modelo).
+- `mapa_IRAR.html`: mapa sobre OpenStreetMap (requiere internet para el fondo) con generadores, IRAR, plantas de valorización y sitios de disposición final, y los dos tramos de flujo. Filtros por año, material y flujo mínimo; clic en una IRAR muestra lo que entra y sale de ella. El panel incluye un resumen del año.
+- `irar_tabla.csv`: una fila por IRAR, con toneladas recibidas por año, si declara salidas y su ubicación.
+- `flujos_generador_irar.csv`: tramo 1, por año, generador, IRAR y material.
+- `flujos_irar_destino.csv`: tramo 2, por año, IRAR, destino, tipo de destino y material.
+- `resumen_tramo2.csv`: por año, toneladas recibidas por las IRAR, porcentaje con destino declarado y reparto de las salidas entre planta y disposición final.
 
 Lectura del mapa:
-- **Tamaño de una IRAR**: toneladas que recibe con los filtros activos (escala raíz cuadrada, relativa a la mayor IRAR mostrada). Se reduce al alejar el zoom para no tapar la vista.
-- **Grosor de un flujo**: toneladas entre ese generador y esa IRAR. Color: material principal del flujo. Las líneas son rectas, no rutas viales.
-- **Material**: tipo de pretratamiento declarado en la IRAR (papel y cartón, metales, plásticos, madera, aceites y grasas, vidrio, neumáticos, otros).
+- **Tamaño de un nodo**: toneladas que recibe con los filtros activos (escala raíz cuadrada, relativa al mayor nodo mostrado). Se reduce al alejar el zoom.
+- **Tramo 1** (línea continua, color del material) y **tramo 2** (línea punteada, color del destino). Grosor según toneladas. Las líneas son rectas, no rutas viales.
+- **Material**: pretratamiento declarado en la IRAR o, si no lo indica, el código LER. "Rechazo de clasificación" = LER 19 12 (residuos del tratamiento mecánico).
 
-Criterios:
-- IRAR = filas con `tratamiento_n2_name` que contiene "I.R.A.R"; se excluyen filas con `es_outlier = 1` y toneladas no positivas.
-- La base trae coordenadas solo para los generadores. Ubicación **exacta**: la IRAR también declara como generador. **Centroide comuna**: centro de la comuna según sus generadores (aproximada, con un desplazamiento mínimo). **Sin ubicacion**: la comuna no tiene generadores; sus flujos no se dibujan.
-- Pendiente: geocodificar nombre y comuna con Nominatim para reducir las ubicaciones aproximadas.
+Criterios y limitaciones:
+- IRAR = destino con `tratamiento_n2_name` que contiene "I.R.A.R"; se excluyen filas con `es_outlier = 1` y toneladas no positivas.
+- El tramo 2 solo existe para las IRAR que también declaran en SINADER (cerca de la mitad de lo recibido). Como algunas son industrias que declaran además su propia producción, el tramo 2 cuenta solo materiales reciclables identificables y rechazo de clasificación, y excluye la categoría "Otros" (queda registrada en `resumen_tramo2.csv`, columna `excluido_otros_t`).
+
+## Coordenadas de las instalaciones
+La base SINADER trae coordenadas solo para los declarantes. Cada instalación se ubica con esta prioridad:
+1. **geocodificada**: `data/geo/coordenadas_instalaciones.csv`, base interna versionada en el repositorio.
+2. **exacta**: la instalación también declara y trae latitud y longitud.
+3. **centroide comuna**: centro de la comuna según sus generadores (aproximada).
+
+Para completar la base interna (requiere internet; tarda ~1 segundo por instalación):
+```
+python python/irar_map.py                                # escribe data/geo/instalaciones_sin_coordenadas.csv
+python python/geocodificar.py --email tu_correo@ejemplo.cl
+python python/irar_map.py                                # redibuja con las nuevas coordenadas
+```
+`geocodificar.py` consulta Nominatim (OpenStreetMap) respetando su política de uso, acepta un resultado solo si cae a menos de 25 km del centro de la comuna declarada, es incremental y puede interrumpirse y retomarse. Para corregir a mano una instalación, edita su fila en `coordenadas_instalaciones.csv` y pon `fuente = manual`: esas filas no se sobrescriben.
 
 Datos: Ministerio del Medio Ambiente, SINADER-RETC. Mapa base © colaboradores de OpenStreetMap.
