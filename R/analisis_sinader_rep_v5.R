@@ -27,7 +27,7 @@ library(readxl); library(dplyr); library(stringr); library(tidyr)
 library(ggplot2); library(scales); library(purrr); library(forcats); library(readr)
 
 # Parámetros ajustables --------------------------------------------------------
-ruta_carpeta   <- "bdd_sinader_gi"   # carpeta con los .xlsx anuales (puede ser solo 2025)
+ruta_carpeta   <- "data/raw"   # carpeta con los .xlsx anuales (puede ser solo 2025)
 min_ton_celda  <- 1                  # t mínimas por celda región-mes (o región-año si mes = 0) para entrar a las cajas
 n_ciiu_top     <- 12                 # nº de divisiones CIIU mostradas en el mapa de calor
 
@@ -163,8 +163,8 @@ metas_rep <- tibble(
 
 materiales_meta <- c("Papel y Cartón", "Plástico", "Metal")
 
-dir.create("figuras_anteproyecto", showWarnings = FALSE)
-dir.create("tablas_anteproyecto",  showWarnings = FALSE)
+dir.create("figuras/anteproyecto", recursive = TRUE, showWarnings = FALSE)
+dir.create("tablas/anteproyecto",  recursive = TRUE, showWarnings = FALSE)
 
 col_navy  <- "#0F3057"; col_teal <- "#006972"; col_slate <- "#64748B"; col_amber <- "#C05621"
 
@@ -191,7 +191,7 @@ resumen_anual <- df_ee %>%
   ungroup() %>%
   mutate(destino = factor(destino, levels = c(lab_eli, lab_irar, lab_val)))
 
-write_csv(resumen_anual, "tablas_anteproyecto/t1_resumen_anual_destino.csv")
+write_csv(resumen_anual, "tablas/anteproyecto/t1_resumen_anual_destino.csv")
 
 p1 <- ggplot(resumen_anual, aes(x = factor(anio), y = ton, fill = destino)) +
   geom_col(width = 0.68, alpha = 0.92) +
@@ -211,7 +211,9 @@ p1 <- ggplot(resumen_anual, aes(x = factor(anio), y = ton, fill = destino)) +
   ) +
   tema_tesis
 
-ggsave("figuras_anteproyecto/fig1_evolucion_destino_sinader.png", p1, width = 8.5, height = 4.6# ==============================================================================
+ggsave("figuras/anteproyecto/fig1_evolucion_destino_sinader.png", p1, width = 8.5, height = 4.6, dpi = 300)
+
+# ==============================================================================
 # GRÁFICO 2: CUMPLIMIENTO DE META REP POR AÑO Y MATERIAL (cajas y bigotes)
 #   - Unidad de la caja: celda región x mes (región x año en años con mes = 0).
 #     (Por establecimiento la tasa es casi binaria, 0 % o 100 %, y la caja degenera.)
@@ -275,9 +277,9 @@ cumpl_estab <- df_ee %>%
   group_by(anio, material) %>%
   summarise(n_estab = n(), pct_estab_cumple_cons = mean(ton_val / ton_total >= meta), .groups = "drop")
 
-write_csv(nacional,      "tablas_anteproyecto/t2_cumplimiento_nacional.csv")
-write_csv(cumpl_celdas,  "tablas_anteproyecto/t3_cumplimiento_celdas_region_mes.csv")
-write_csv(cumpl_estab,   "tablas_anteproyecto/t3b_cumplimiento_establecimientos.csv")
+write_csv(nacional,      "tablas/anteproyecto/t2_cumplimiento_nacional.csv")
+write_csv(cumpl_celdas,  "tablas/anteproyecto/t3_cumplimiento_celdas_region_mes.csv")
+write_csv(cumpl_estab,   "tablas/anteproyecto/t3b_cumplimiento_establecimientos.csv")
 
 datos_box <- tasas_celda %>% inner_join(metas_rep, by = c("anio", "material"))
 
@@ -313,7 +315,7 @@ p2 <- ggplot(datos_box, aes(x = factor(anio), y = tasa)) +
   ) +
   tema_tesis
 
-ggsave("figuras_anteproyecto/fig2_cumplimiento_meta_rep.png", p2, width = 10, height = 6.5, dpi = 300)
+ggsave("figuras/anteproyecto/fig2_cumplimiento_meta_rep.png", p2, width = 10, height = 6.5, dpi = 300)
 
 # ==============================================================================
 # GRÁFICO 3: ESTACIONALIDAD MENSUAL POR MACROZONA (índice estacional)
@@ -323,7 +325,7 @@ ggsave("figuras_anteproyecto/fig2_cumplimiento_meta_rep.png", p2, width = 10, he
 cobertura <- df_ee %>%
   group_by(anio) %>%
   summarise(ton_total = sum(toneladas), pct_mensual = sum(toneladas[mes > 0]) / sum(toneladas), .groups = "drop")
-write_csv(cobertura, "tablas_anteproyecto/t0_cobertura_mensual_por_anio.csv")
+write_csv(cobertura, "tablas/anteproyecto/t0_cobertura_mensual_por_anio.csv")
 anios_mensuales <- cobertura %>% filter(pct_mensual >= 0.9) %>% pull(anio)
 
 estacionalidad <- df_ee %>%
@@ -348,7 +350,7 @@ p3 <- ggplot(estacionalidad, aes(x = mes, y = indice, group = factor(anio), colo
   ) +
   tema_tesis
 
-ggsave("figuras_anteproyecto/fig3_estacionalidad_macrozonas.png", p3, width = 10, height = 3.6, dpi = 300)
+ggsave("figuras/anteproyecto/fig3_estacionalidad_macrozonas.png", p3, width = 10, height = 3.6, dpi = 300)
 
 , dpi = 300)
 
@@ -370,7 +372,7 @@ flujo <- df_ee %>%
   group_by(anio, material, tratamiento) %>%
   summarise(kt = sum(toneladas) / 1e3, n_registros = n(), .groups = "drop")
 
-write_csv(flujo, "tablas_anteproyecto/t4_flujo_kt_material_tratamiento.csv")
+write_csv(flujo, "tablas/anteproyecto/t4_flujo_kt_material_tratamiento.csv")
 
 flujo_tot <- flujo %>%
   group_by(material) %>%
@@ -401,7 +403,7 @@ p4 <- ggplot(flujo_ag, aes(x = material, y = kt, fill = tratamiento)) +
   tema_tesis +
   theme(panel.grid.major.y = element_blank(), panel.grid.major.x = element_line(color = "#E2E8F0"))
 
-ggsave("figuras_anteproyecto/fig4_flujo_kt_material_tratamiento.png", p4, width = 9.5, height = 5, dpi = 300)
+ggsave("figuras/anteproyecto/fig4_flujo_kt_material_tratamiento.png", p4, width = 9.5, height = 5, dpi = 300)
 
 # ==============================================================================
 # GRÁFICO 5: FRECUENCIA DE TRATAMIENTO (nº de declaraciones) POR MATERIAL
@@ -426,7 +428,7 @@ p5 <- ggplot(freq, aes(x = tratamiento, y = material, fill = pct_reg)) +
   theme(axis.text.x = element_text(angle = 30, hjust = 1), panel.grid = element_blank(),
         legend.position = "right", legend.title = element_text())
 
-ggsave("figuras_anteproyecto/fig5_frecuencia_tratamiento_material.png", p5, width = 9.5, height = 5, dpi = 300)
+ggsave("figuras/anteproyecto/fig5_frecuencia_tratamiento_material.png", p5, width = 9.5, height = 5, dpi = 300)
 
 # ==============================================================================
 # GRÁFICO 6: CONCENTRACIÓN DE CIIU (división) A TRAVÉS DE LAS REGIONES
@@ -454,8 +456,8 @@ hhi_region <- conc_full %>%
             share_dominante = max(share), .groups = "drop") %>%
   arrange(desc(HHI))
 
-write_csv(conc_full %>% left_join(etiquetas_ciiu, by = "ciiu_div"), "tablas_anteproyecto/t5_concentracion_ciiu_region.csv")
-write_csv(hhi_region, "tablas_anteproyecto/t6_hhi_ciiu_por_region.csv")
+write_csv(conc_full %>% left_join(etiquetas_ciiu, by = "ciiu_div"), "tablas/anteproyecto/t5_concentracion_ciiu_region.csv")
+write_csv(hhi_region, "tablas/anteproyecto/t6_hhi_ciiu_por_region.csv")
 
 top_div <- conc_full %>% group_by(ciiu_div) %>% summarise(kt = sum(kt)) %>%
   arrange(desc(kt)) %>% slice_head(n = n_ciiu_top) %>% pull(ciiu_div)
@@ -490,7 +492,7 @@ p6 <- ggplot(conc_plot, aes(x = region_c, y = etiqueta, fill = share)) +
   theme(axis.text.x = element_text(angle = 40, hjust = 1), panel.grid = element_blank(),
         legend.position = "right", legend.title = element_text())
 
-ggsave("figuras_anteproyecto/fig6_concentracion_ciiu_regiones.png", p6, width = 10, height = 6.5, dpi = 300)
+ggsave("figuras/anteproyecto/fig6_concentracion_ciiu_regiones.png", p6, width = 10, height = 6.5, dpi = 300)
 
 # ==============================================================================
 # GRÁFICO 0: COBERTURA TEMPORAL (declaración anual vs. mensual)
@@ -507,7 +509,7 @@ p0 <- ggplot(cob_tipo, aes(x = factor(anio), y = kt, fill = tipo)) +
   labs(title = "Cobertura temporal de la base: declaraciones anuales vs. mensuales (LER Cap. 15)",
        x = NULL, y = "Miles de toneladas (kt)", caption = "Fuente: Elaboración propia a partir de SINADER-RETC.") +
   tema_tesis
-ggsave("figuras_anteproyecto/fig0_cobertura_declaracion.png", p0, width = 8, height = 3.6, dpi = 300)
+ggsave("figuras/anteproyecto/fig0_cobertura_declaracion.png", p0, width = 8, height = 3.6, dpi = 300)
 
 # ==============================================================================
 # CCCI (Centros de Clasificación y Consolidación Intermedios) - PROXY: instalaciones IRAR
@@ -537,7 +539,7 @@ resumen_ccci <- tibble(region = orden_regiones) %>%
   left_join(fac_reg, by = c("region" = "region_dest")) %>%
   mutate(across(c(gen_kt, n_instalaciones, recibido_kt), ~ coalesce(.x, 0)),
          region = factor(region, levels = orden_regiones))
-write_csv(resumen_ccci, "tablas_anteproyecto/t7_ccci_proxy_irar_por_region.csv")
+write_csv(resumen_ccci, "tablas/anteproyecto/t7_ccci_proxy_irar_por_region.csv")
 
 p7a <- resumen_ccci %>%
   select(region, `Generación declarada (kt)` = gen_kt, `Recepción IRAR (kt)` = recibido_kt) %>%
@@ -551,7 +553,7 @@ p7a <- resumen_ccci %>%
        caption = "Fuente: Elaboración propia a partir de SINADER-RETC.") +
   tema_tesis +
   theme(panel.grid.major.y = element_blank(), panel.grid.major.x = element_line(color = "#E2E8F0"))
-ggsave("figuras_anteproyecto/fig7_ccci_proxy_irar_regiones.png", p7a, width = 8.5, height = 5, dpi = 300)
+ggsave("figuras/anteproyecto/fig7_ccci_proxy_irar_regiones.png", p7a, width = 8.5, height = 5, dpi = 300)
 
 od <- df_irar %>%
   filter(!is.na(region_c)) %>%
@@ -560,7 +562,7 @@ od <- df_irar %>%
   group_by(region_origen) %>%
   mutate(pct_origen = kt / sum(kt)) %>%
   ungroup()
-write_csv(od, "tablas_anteproyecto/t8_matriz_origen_destino_irar.csv")
+write_csv(od, "tablas/anteproyecto/t8_matriz_origen_destino_irar.csv")
 
 p8 <- od %>%
   mutate(region_origen = factor(region_origen, levels = rev(orden_regiones)),
@@ -575,7 +577,7 @@ p8 <- od %>%
   tema_tesis +
   theme(axis.text.x = element_text(angle = 60, hjust = 1), panel.grid = element_blank(),
         legend.position = "right", legend.title = element_text())
-ggsave("figuras_anteproyecto/fig8_matriz_origen_destino_irar.png", p8, width = 8, height = 6.2, dpi = 300)
+ggsave("figuras/anteproyecto/fig8_matriz_origen_destino_irar.png", p8, width = 8, height = 6.2, dpi = 300)
 
 # Distancias en línea recta generador -> centroide de la comuna de la instalación (aprox.)
 haversine <- function(lat1, lon1, lat2, lon2) {
@@ -600,10 +602,10 @@ resumen_dist <- dist_irar %>%
   group_by(region_origen = region_c) %>%
   summarise(kt = sum(toneladas) / 1e3, km_ponderado = weighted.mean(km, toneladas),
             pct_kt_sobre_500km = sum(toneladas[km > 500]) / sum(toneladas), .groups = "drop")
-write_csv(resumen_dist, "tablas_anteproyecto/t9_distancia_generador_irar.csv")
+write_csv(resumen_dist, "tablas/anteproyecto/t9_distancia_generador_irar.csv")
 message("Distancia media ponderada generador->IRAR (km): ", round(weighted.mean(dist_irar$km, dist_irar$toneladas), 1))
 
-message("Proceso finalizado. Figuras en /figuras_anteproyecto y tablas en /tablas_anteproyecto")
+message("Proceso finalizado. Figuras en figuras/anteproyecto y tablas en tablas/anteproyecto")
 
 
 # ---- Control de calidad: registros Cap. 15 sin material por año (debe ser ~0) ----
