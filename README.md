@@ -1,0 +1,2 @@
+# codigo-tesis-mgo-logistica-inversa-residuos-no-domiciliarios-ley-rep-chile
+Código de tesis (MGO, U. de Chile) sobre diseño y operación bajo incertidumbre de redes de logística inversa para envases y embalajes no domiciliarios bajo la Ley REP en Chile. Contiene procesamiento y análisis de datos abiertos RETC/SINADER, algoritmos de optimización en dos etapas y simulaciones interactivas de resultados.

@@ -1,0 +1,19 @@
+anio,material,escenario,n_celdas,mediana_tasa,pct_celdas_cumple
+2023,Metal,Conservador: V / (V + E + IRAR),12,0.10409923010702277,0.4166666666666667
+2023,Metal,Optimista: V / (V + E),9,1,1
+2023,Papel y Cartón,Conservador: V / (V + E + IRAR),16,0.10155258267289033,0.0625
+2023,Papel y Cartón,Optimista: V / (V + E),16,0.9928156077548765,0.8125
+2023,Plástico,Conservador: V / (V + E + IRAR),16,0.2567508417798877,0.75
+2023,Plástico,Optimista: V / (V + E),15,1,0.9333333333333333
+2024,Metal,Conservador: V / (V + E + IRAR),90,0.711014291788929,0.7222222222222222
+2024,Metal,Optimista: V / (V + E),82,1,0.975609756097561
+2024,Papel y Cartón,Conservador: V / (V + E + IRAR),192,0.03913907543847145,0.020833333333333332
+2024,Papel y Cartón,Optimista: V / (V + E),178,1,0.8370786516853933
+2024,Plástico,Conservador: V / (V + E + IRAR),188,0.17314022207546698,0.4787234042553192
+2024,Plástico,Optimista: V / (V + E),162,1,0.8641975308641975
+2025,Metal,Conservador: V / (V + E + IRAR),84,0.7793125042546324,0.7142857142857143
+2025,Metal,Optimista: V / (V + E),77,1,1
+2025,Papel y Cartón,Conservador: V / (V + E + IRAR),182,0.034270264924183697,0.005494505494505495
+2025,Papel y Cartón,Optimista: V / (V + E),173,1,0.9017341040462428
+2025,Plástico,Conservador: V / (V + E + IRAR),183,0.20670155596923184,0.4098360655737705
+2025,Plástico,Optimista: V / (V + E),169,1,0.9526627218934911
