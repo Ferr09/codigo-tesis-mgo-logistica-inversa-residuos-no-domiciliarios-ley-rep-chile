@@ -58,7 +58,7 @@ La base de generadores trae coordenadas solo para quien declara, no para los des
 | `destinatarios_finales_residuos_no_peligrosos/` | declaraciones de destinatarios finales | 2014-2024 |
 | `gestores_destinatarios_residuos_no_peligrosos/` | declaraciones de gestores destinatarios | 2025 |
 
-Estas carpetas no se versionan por su peso (~220 MB): se descargan del portal de datos abiertos del RETC (datosretc.mma.gob.cl) y se dejan con esos nombres.
+Estas carpetas (~220 MB) se versionan en el repositorio para que el registro sea reproducible con los mismos datos usados en la tesis. Fuente: portal de datos abiertos del RETC (datosretc.mma.gob.cl), descargadas en diciembre de 2026.
 
 ```
 python python/registro_instalaciones.py     # crea data/geo/registro_instalaciones.csv (~10 min la primera vez)
