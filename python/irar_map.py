@@ -11,9 +11,12 @@ Lee todos los archivos gi-sinader-*.xlsx, une los anios y genera en --out:
   - resumen_tramo2.csv        por anio: toneladas recibidas por las IRAR y cuanto tiene destino declarado
 
 Ubicacion de cada instalacion, en este orden de prioridad:
-  1. data/geo/coordenadas_instalaciones.csv (geocodificadas con python/geocodificar.py)
-  2. exacta: la instalacion tambien declara como generador y trae lat/lon
-  3. centroide de su comuna, calculado con los generadores de esa comuna
+  1. correcciones manuales en data/geo/coordenadas_instalaciones.csv (fuente = manual)
+  2. data/geo/registro_instalaciones.csv (python/registro_instalaciones.py: registro de
+     Ventanilla Unica y declaraciones RETC de IRAR, gestores, destinatarios y generadores)
+  3. geocodificadas con python/geocodificar.py (Nominatim)
+  4. exacta: la instalacion declara como generador en data/raw y trae lat/lon
+  5. centroide de su comuna, calculado con los generadores de esa comuna
 Ademas se escribe data/geo/instalaciones_sin_coordenadas.csv, la lista que geocodificar.py
 intenta resolver.
 
@@ -44,6 +47,7 @@ LER_MAT = {"150101": 0, "191201": 0, "200101": 0, "030308": 0,
            "200125": 4, "150107": 5, "191205": 5, "200102": 5, "170202": 5, "160103": 6}
 TIPOS = ["IRAR", "Planta (valorización)", "Disposición final", "Otro"]
 GEO_FILE = os.path.join("data", "geo", "coordenadas_instalaciones.csv")
+REG_FILE = os.path.join("data", "geo", "registro_instalaciones.csv")
 PEND_FILE = os.path.join("data", "geo", "instalaciones_sin_coordenadas.csv")
 
 
@@ -129,21 +133,40 @@ def load(data_dir, pattern, cache_dir):
 
 
 class Locator:
-    """Resuelve la ubicacion de una instalacion: geocodificada > exacta > centroide de comuna."""
+    """Resuelve la ubicacion: manual > registro RETC > geocodificada > exacta > centroide de comuna."""
 
-    def __init__(self, coords, geo_file):
+    def __init__(self, coords, geo_file, reg_file=REG_FILE):
         self.pos = coords.groupby("id_vu")[["lat", "lon"]].median()
         ck = coords["comuna"].map(norm) + "|" + coords["region"].map(norm)
         self.cent = coords.assign(ck=ck).groupby("ck")[["lat", "lon"]].median()
-        self.geo = {}
+        self.manual, self.geo, self.reg = {}, {}, {}
         if os.path.exists(geo_file):
-            g = pd.read_csv(geo_file, dtype={"id_vu": str})
-            g = g.dropna(subset=["lat", "lon"])
-            self.geo = {r.id_vu: (r.lat, r.lon) for r in g.itertuples()}
-            print(f"Coordenadas geocodificadas cargadas: {len(self.geo)}")
+            g = pd.read_csv(geo_file, dtype={"id_vu": str}).dropna(subset=["lat", "lon"])
+            for r in g.itertuples():
+                (self.manual if str(getattr(r, "fuente", "")) == "manual" else self.geo)[r.id_vu] = (r.lat, r.lon)
+            print(f"Coordenadas manuales: {len(self.manual)}; geocodificadas: {len(self.geo)}")
+        if os.path.exists(reg_file):
+            g = pd.read_csv(reg_file, dtype={"id_vu": str}).dropna(subset=["lat", "lon"])
+            self.reg = {r.id_vu: (r.lat, r.lon) for r in g.itertuples()}
+            print(f"Registro de instalaciones RETC: {len(self.reg)} con coordenadas")
+        else:
+            print(f"Aviso: no existe {reg_file}; ejecuta python/registro_instalaciones.py")
         self.pending = {}
 
+    def punto(self, k):
+        """Coordenada conocida de un id_vu (sin centroide), o None."""
+        for src in (self.manual, self.reg, self.geo):
+            if k in src:
+                return src[k]
+        if k in self.pos.index:
+            return tuple(self.pos.loc[k])
+        return None
+
     def __call__(self, k, nombre, razon, comuna, region):
+        if k in self.manual:
+            return (*self.manual[k], "manual")
+        if k in self.reg:
+            return (*self.reg[k], "registro RETC")
         if k in self.geo:
             return (*self.geo[k], "geocodificada")
         if k in self.pos.index:
@@ -222,7 +245,7 @@ def build(coords, flows):
     # --- generadores (origen del tramo 1)
     res["excluido_otros_t"] = (t2_all[t2_all["mat"] == len(MATS) - 1].groupby("anio")["t"].sum()
                                .reindex(res.index).fillna(0).round(0))
-    gens = sorted(set(t1["id_vu"]) & set(loc.pos.index))
+    gens = sorted(k for k in set(t1["id_vu"]) if loc.punto(k) is not None)
     return dict(loc=loc, meta=meta, t1=t1, t2=t2, nodes=nodes, idx=idx, tab=tab, res=res, gens=gens,
                 sin_coord_gen=t1["id_vu"].nunique() - len(gens))
 
@@ -318,7 +341,7 @@ function drawNodes(){
   var m=L.circleMarker([p[0],p[1]],{renderer:cv,radius:rad(inT[i]),color:c,weight:2,fillColor:ex?c:'#fff',fillOpacity:ex?.4:.15});
   var txt='<b>'+esc(p[2]||p[3])+'</b><br>'+NNAME[p[6]]+'<br>'+esc(p[4])+', '+esc(p[5])+'<br>Recibe: '+fmt(inT[i])+' t';
   if(p[6]==0)txt+='<br>Envía (declarado): '+(p[8]?fmt(outT[i])+' t':'<i>no declara salidas</i>');
-  txt+='<br><i>Ubicación '+(ex?'exacta o geocodificada':'aproximada (centro de comuna)')+'</i>';
+  txt+='<br><i>Ubicación '+(ex?'registrada (RETC, geocodificada o manual)':'aproximada (centro de comuna)')+'</i>';
   m.bindPopup(txt);
   if(p[6]==0)m.on('click',function(e){L.DomEvent.stopPropagation(e);sel=i;drawRoutes()});
   m.addTo(gN);mk.push([m,i]);});
@@ -368,7 +391,7 @@ def write_map(path, R):
     N = []
     for _, r in ok.iterrows():
         la, lo = r["lat"], r["lon"]
-        exact = int(r["ubicacion"] in ("exacta", "geocodificada"))
+        exact = int(r["ubicacion"] != "centroide comuna")
         if not exact:
             la += random.uniform(-.012, .012); lo += random.uniform(-.012, .012)
         N.append([round(la, 5), round(lo, 5), r["nombre"] or "", r["razon_social"] or "", r["comuna"] or "",
@@ -380,7 +403,8 @@ def write_map(path, R):
     for k in gens:
         m = meta.loc[k]
         nombre = m["nombre_establecimiento"] if isinstance(m["nombre_establecimiento"], str) else m["razon_social"]
-        GE.append([round(pos.loc[k, "lat"], 5), round(pos.loc[k, "lon"], 5), nombre or "",
+        la, lo = R["loc"].punto(k)
+        GE.append([round(la, 5), round(lo, 5), nombre or "",
                    m["comuna"] or "", m["region"] or "", m["rubro"] if isinstance(m["rubro"], str) else ""])
     years = sorted(set(R["t1"]["anio"]) | set(R["t2"]["anio"]))
     yidx = {a: i for i, a in enumerate(years)}
