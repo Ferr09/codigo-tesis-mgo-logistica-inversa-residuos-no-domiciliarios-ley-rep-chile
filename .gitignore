@@ -4,8 +4,3 @@ __pycache__/
 .Rhistory
 .RData
 .cache/
-# bases RETC descargadas para el registro de instalaciones (pesadas; ver README)
-data/geo/establecimientos_registrados_ventanilla_unica/
-data/geo/irar_residuos_no_peligrosos/
-data/geo/destinatarios_finales_residuos_no_peligrosos/
-data/geo/gestores_destinatarios_residuos_no_peligrosos/
