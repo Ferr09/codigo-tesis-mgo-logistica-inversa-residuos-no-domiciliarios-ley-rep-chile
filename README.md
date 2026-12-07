@@ -10,6 +10,7 @@ Código de tesis (MGO, U. de Chile) sobre diseño y operación bajo incertidumbr
 │   └── analisis_sinader_rep_v5.R
 ├── python/                   mapas y, más adelante, simulación y optimización
 │   ├── irar_map.py
+│   ├── registro_instalaciones.py
 │   └── geocodificar.py
 ├── figuras/anteproyecto/     figuras generadas por el script en R
 ├── tablas/anteproyecto/      tablas generadas por el script en R
@@ -48,17 +49,30 @@ Criterios y limitaciones:
 - El tramo 2 solo existe para las IRAR que también declaran en SINADER (cerca de la mitad de lo recibido). Como algunas son industrias que declaran además su propia producción, el tramo 2 cuenta solo materiales reciclables identificables y rechazo de clasificación, y excluye la categoría "Otros" (queda registrada en `resumen_tramo2.csv`, columna `excluido_otros_t`).
 
 ## Coordenadas de las instalaciones
-La base SINADER trae coordenadas solo para los declarantes. Cada instalación se ubica con esta prioridad:
-1. **geocodificada**: `data/geo/coordenadas_instalaciones.csv`, base interna versionada en el repositorio.
-2. **exacta**: la instalación también declara y trae latitud y longitud.
-3. **centroide comuna**: centro de la comuna según sus generadores (aproximada).
+La base de generadores trae coordenadas solo para quien declara, no para los destinos (IRAR, plantas, rellenos). Para ubicarlos se construye un registro único de instalaciones cruzando por ID Ventanilla Única (`id_vu`) las bases del RETC:
 
-Para completar la base interna (requiere internet; tarda ~1 segundo por instalación):
+| Carpeta en `data/geo/` | Contenido | Años |
+|---|---|---|
+| `establecimientos_registrados_ventanilla_unica/` | registro oficial de establecimientos (coordenadas y calle) | vigente |
+| `irar_residuos_no_peligrosos/` | declaraciones de IRAR | 2020-2024 |
+| `destinatarios_finales_residuos_no_peligrosos/` | declaraciones de destinatarios finales | 2014-2024 |
+| `gestores_destinatarios_residuos_no_peligrosos/` | declaraciones de gestores destinatarios | 2025 |
+
+Estas carpetas no se versionan por su peso (~220 MB): se descargan del portal de datos abiertos del RETC (datosretc.mma.gob.cl) y se dejan con esos nombres.
+
 ```
-python python/irar_map.py                                # escribe data/geo/instalaciones_sin_coordenadas.csv
-python python/geocodificar.py --email tu_correo@ejemplo.cl
-python python/irar_map.py                                # redibuja con las nuevas coordenadas
+python python/registro_instalaciones.py     # crea data/geo/registro_instalaciones.csv (~10 min la primera vez)
+python python/irar_map.py                   # usa el registro para ubicar los nodos
 ```
-`geocodificar.py` consulta Nominatim (OpenStreetMap) respetando su política de uso, acepta un resultado solo si cae a menos de 25 km del centro de la comuna declarada, es incremental y puede interrumpirse y retomarse. Para corregir a mano una instalación, edita su fila en `coordenadas_instalaciones.csv` y pon `fuente = manual`: esas filas no se sobrescriben.
+
+`registro_instalaciones.csv` (versionado) tiene una fila por `id_vu` con nombre, razón social, RUT, calle, comuna, región, coordenadas, fuente de la coordenada, roles (generador, IRAR, destinatario, gestor), años declarados y alertas de calidad (coordenadas discrepantes entre fuentes, comuna distinta, ausencia en el registro oficial). Es también la tabla de nodos para el modelo de optimización.
+
+Prioridad de la coordenada de cada instalación en el mapa:
+1. **manual**: filas con `fuente = manual` en `data/geo/coordenadas_instalaciones.csv`.
+2. **registro RETC**: registro oficial de Ventanilla Única; si no está, la coordenada que la instalación declara como IRAR, gestor o destinatario; si no, la que declara como generador.
+3. **geocodificada**: `python/geocodificar.py` (Nominatim) para las pocas que quedan (`data/geo/instalaciones_sin_coordenadas.csv`).
+4. **centroide comuna**: aproximada.
+
+`geocodificar.py` acepta un resultado solo si cae a menos de 25 km del centro de la comuna declarada, es incremental y puede interrumpirse y retomarse. Para corregir a mano una instalación, edita su fila en `coordenadas_instalaciones.csv` y pon `fuente = manual`.
 
 Datos: Ministerio del Medio Ambiente, SINADER-RETC. Mapa base © colaboradores de OpenStreetMap.
