@@ -261,15 +261,38 @@ html,body,#map{height:100%;margin:0}body{font-family:system-ui,sans-serif}
 .sw{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:middle;box-sizing:border-box}
 .ln{display:inline-block;width:18px;height:0;border-top:2px solid #2b7bba;margin-right:5px;vertical-align:middle}
 .ld{display:inline-block;width:18px;height:0;border-top:2px dashed #374151;margin-right:5px;vertical-align:middle}
-select{width:100%}
+#panel select{width:100%}
 #sizes{display:flex;align-items:flex-end;gap:10px;margin:4px 0}
 #sizes div{text-align:center;font-size:11px;color:#555}
 #sizes i{display:block;margin:0 auto 2px;border:2px solid #15803d;background:rgba(21,128,61,.35);border-radius:50%}
 .small{color:#666;font-size:11px}
 .bar{display:flex;height:10px;border-radius:3px;overflow:hidden;margin:3px 0}
 table.r{border-collapse:collapse;width:100%;font-size:11px}table.r td{padding:1px 0}table.r td:last-child{text-align:right}
+.clu{background:none;border:none}
+.clu div{box-sizing:border-box;border:2px solid;border-radius:50%;text-align:center;font:600 10px/1 system-ui,sans-serif;color:#111;display:flex;align-items:center;justify-content:center}
+.plist{max-height:220px;overflow:auto;font-size:12px}.plist td{padding:1px 4px}.plist td:last-child{text-align:right;white-space:nowrap}
+#tabs{position:absolute;z-index:1300;top:10px;left:54px;display:flex;box-shadow:0 1px 5px rgba(0,0,0,.35);border-radius:6px;overflow:hidden}
+#tabs button{border:0;background:#fff;padding:7px 16px;font:600 13px system-ui,sans-serif;cursor:pointer;color:#374151}
+#tabs button.on{background:#15803d;color:#fff}
+#dv{position:absolute;inset:0;z-index:1200;background:#f8fafc;display:flex;flex-direction:column;padding:52px 14px 10px;box-sizing:border-box;font-size:13px}
+#dv[hidden],#dfil [hidden]{display:none}
+#dfil{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-end;background:#fff;padding:10px 12px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+#dfil .f{display:flex;flex-direction:column;gap:2px}#dfil .f>span{font-size:11px;color:#555;font-weight:600}
+#dfil select,#dfil input[type=text]{font-size:13px;padding:3px 4px;min-width:140px}
+#dfil .chk{display:flex;flex-wrap:wrap;gap:2px 10px;max-width:560px}#dfil .chk label{white-space:nowrap;cursor:pointer;font-size:12px}
+#dfil button{font-size:12px;padding:4px 10px;cursor:pointer}
+#dTot{margin:10px 2px 6px;font-size:13px}#dTot b{font-size:15px}
+#dTab{flex:1;overflow:auto;background:#fff;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+#dTab table{border-collapse:collapse;width:100%;font-size:12px}
+#dTab th{position:sticky;top:0;background:#e5e7eb;text-align:left;padding:5px 6px;cursor:pointer;white-space:nowrap;user-select:none}
+#dTab td{padding:3px 6px;border-top:1px solid #eef0f3;vertical-align:top}
+#dTab td.n,#dTab th.n{text-align:right;white-space:nowrap}
+#dTab tr:hover td{background:#f0fdf4}
+#dTab a{color:#15803d;cursor:pointer;text-decoration:underline;white-space:nowrap}
+#dMore{font-size:12px;color:#666;padding:6px}
 </style></head><body>
 <div id="map"></div>
+<div id="tabs"><button id="tMap" class="on">Mapa</button><button id="tData">Datos</button></div>
 <div id="panel">
 <b>Red de logística inversa (SINADER)</b>
 <h4>Año</h4><select id="yr"></select>
@@ -279,6 +302,7 @@ table.r{border-collapse:collapse;width:100%;font-size:11px}table.r td{padding:1p
 <label><input type="checkbox" id="li" checked><span class="sw" style="background:#15803d"></span>IRAR <span class="small">(hueca: ubicación aproximada)</span></label>
 <label><input type="checkbox" id="lp" checked><span class="sw" style="background:#7c3aed"></span>Plantas de valorización</label>
 <label><input type="checkbox" id="ld" checked><span class="sw" style="background:#b91c1c"></span>Disposición final</label>
+<label style="margin-top:4px"><input type="checkbox" id="cl" checked>Agrupar nodos cercanos <span class="small">(el número indica cuántos son)</span></label>
 <h4>Flujos <span class="small">(líneas rectas, no rutas viales)</span></h4>
 <label><input type="checkbox" id="lr1" checked><span class="ln"></span>Generador &rarr; IRAR</label>
 <label><input type="checkbox" id="lr2" checked><span class="ld"></span>IRAR &rarr; planta / disposición</label>
@@ -291,30 +315,48 @@ table.r{border-collapse:collapse;width:100%;font-size:11px}table.r td{padding:1p
 <h4>Resumen del año</h4>
 <div id="res"></div>
 <div id="cnt" class="small" style="margin-top:4px"></div>
-<div class="small" style="margin-top:6px">Clic en una IRAR: muestra solo lo que entra y sale de ella. Clic en el mapa: vuelve a todo.</div>
+<div class="small" style="margin-top:6px">Clic en una IRAR: muestra solo lo que entra y sale de ella. Clic en un grupo: acerca el mapa. Clic en el mapa: vuelve a todo.</div>
+</div>
+<div id="dv" hidden>
+ <div id="dfil">
+  <div class="f"><span>Ver</span><select id="dVista"><option value="i">Instalaciones</option><option value="f">Flujos</option></select></div>
+  <div class="f"><span>Año</span><select id="dYr"></select></div>
+  <div class="f"><span>Región</span><select id="dReg"></select></div>
+  <div class="f"><span>Comuna</span><select id="dCom"></select></div>
+  <div class="f" id="dLadoW" hidden><span>Región/comuna de</span><select id="dLado"><option value="a">Origen</option><option value="b">Destino</option><option value="x">Origen o destino</option></select></div>
+  <div class="f"><span>Buscar</span><input type="text" id="dQ" placeholder="nombre, razón social o ID VU"></div>
+  <div class="f"><span id="dTiposT">Tipo de instalación</span><div class="chk" id="dTipos"></div></div>
+  <div class="f"><span>Material <a id="dMAll" style="font-weight:400;color:#15803d;cursor:pointer">(todos/ninguno)</a></span><div class="chk" id="dMats"></div></div>
+  <div class="f"><button id="dCsv">Descargar CSV</button></div>
+ </div>
+ <div id="dTot"></div>
+ <div id="dTab"><table><thead id="dHead"></thead><tbody id="dBody"></tbody></table><div id="dMore"></div></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-var YEARS=@YEARS@, MATS=@MATS@, COL=@COLORS@;
-// N:[lat,lon,nombre,razon,comuna,region,tipo(0 IRAR,1 planta,2 disposicion,3 otro),ubicacion(0 aprox,1 exacta/geo),declara_salida]
-// GE:[lat,lon,nombre,comuna,region,rubro]   F1:[anio,gen,nodo,mat,t]   F2:[anio,nodoIRAR,nodoDestino,mat,t]
+var YEARS=@YEARS@, MATS=@MATS@, COL=@COLORS@, REGS=@REGS@;
+// N:[lat,lon,nombre,razon,comuna,region,tipo(0 IRAR,1 planta,2 disposicion,3 otro),ubicacion(0 aprox,1 exacta/geo),declara_salida,id_vu]
+// GE:[lat,lon,nombre,comuna,region,rubro,id_vu,razon]   F1:[anio,gen,nodo,mat,t]   F2:[anio,nodoIRAR,nodoDestino,mat,t]
 var N=@N@, GE=@GE@, F1=@F1@, F2=@F2@;
 var NCOL=['#15803d','#7c3aed','#b91c1c','#6b7280'], NNAME=['IRAR','Planta de valorización','Disposición final','Otro destino'];
+var GCOL='#1d4ed8', PLUR={g:'generadores',0:'IRAR',1:'plantas de valorización',2:'sitios de disposición final',3:'otros destinos'};
 var map=L.map('map',{preferCanvas:true}).setView([-33.45,-70.66],5);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
 var cv=L.canvas({padding:.5});
-var gR=L.layerGroup().addTo(map), gG=L.layerGroup().addTo(map), gN=L.layerGroup().addTo(map);
-var sel=null, mk=[], inT=[], outT=[], maxT=1, nG=0, nN=0, nR=0, S=null;
+var gR=L.layerGroup().addTo(map), gG=L.layerGroup().addTo(map), gN=L.layerGroup().addTo(map), gC=L.layerGroup().addTo(map);
+var sel=null, mk=[], inT=[], outT=[], maxT=1, nG=0, nN=0, nR=0, nC=0, S=null, hi=null;
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function fmt(x){return Math.round(x).toLocaleString('es-CL')}
 function on(id){return document.getElementById(id).checked}
+function rgba(h,a){var n=parseInt(h.slice(1),16);return 'rgba('+(n>>16)+','+(n>>8&255)+','+(n&255)+','+a+')'}
 var ySel=document.getElementById('yr');
 ['Todos'].concat(YEARS).forEach(function(y){var o=document.createElement('option');o.text=y;ySel.add(o)});
 ySel.value=YEARS[YEARS.length-1];
 var mDiv=document.getElementById('mats');
 MATS.forEach(function(m,i){var l=document.createElement('label');
  l.innerHTML='<input type="checkbox" data-m="'+i+'" '+(i<3||i==7?'checked':'')+'><span class="sw" style="background:'+COL[i]+'"></span>'+m;mDiv.appendChild(l)});
-function matsOn(){var s={};mDiv.querySelectorAll('input').forEach(function(c){if(c.checked)s[c.dataset.m]=1});return s}
+function matsOf(div){var s={};div.querySelectorAll('input').forEach(function(c){if(c.checked)s[c.dataset.m]=1});return s}
+function matsOn(){return matsOf(mDiv)}
 function zf(){return Math.min(1.2,Math.max(.55,.55+.1*(map.getZoom()-4)))}
 function rad(t){return (3+11*Math.sqrt(t/maxT))*zf()}
 function recompute(){
@@ -331,20 +373,64 @@ function recompute(){
  return {gT:gT,p1:p1,p2:p2,recIR:recIR,recDecl:recDecl,out:out};
 }
 function nodeOn(t){return [on('li'),on('lp'),on('ld'),on('ld')][t]}
+
+// ---------- agrupamiento de nodos cercanos (por tipo de nodo, en pixeles de pantalla)
+var CR=34;
+function cluster(items){
+ var cells={},cl=[];
+ items.sort(function(a,b){return b.t-a.t});
+ items.forEach(function(it){var p=map.latLngToLayerPoint(it.ll),cx=Math.floor(p.x/CR),cy=Math.floor(p.y/CR),best=-1,bd=CR*CR;
+  for(var dx=-1;dx<=1;dx++)for(var dy=-1;dy<=1;dy++){var c=cells[(cx+dx)+','+(cy+dy)];
+   if(c)for(var j=0;j<c.length;j++){var q=cl[c[j]],d=(q.p.x-p.x)*(q.p.x-p.x)+(q.p.y-p.y)*(q.p.y-p.y);if(d<bd){bd=d;best=c[j]}}}
+  if(best<0){cl.push({p:p,m:[it],t:it.t});var key=cx+','+cy;(cells[key]=cells[key]||[]).push(cl.length-1)}
+  else{cl[best].m.push(it);cl[best].t+=it.t}});
+ return cl;
+}
+function itemName(it){var p=it.k=='g'?GE[it.i]:N[it.i];return p[2]||(it.k=='g'?p[7]:p[3])||'(sin nombre)'}
+function drawSingle(it){
+ if(it.k=='g'){var p=GE[it.i];
+  L.circleMarker(it.ll,{renderer:cv,radius:2.6,stroke:false,fillColor:GCOL,fillOpacity:.75})
+   .bindPopup('<b>'+esc(p[2])+'</b><br>Generador<br>'+esc(p[3])+', '+esc(p[4])+'<br>'+esc(p[5])+'<br>Envía a IRAR: '+fmt(S.gT[it.i])+' t').addTo(gG);return}
+ var i=it.i,p=N[i],c=NCOL[p[6]],ex=p[7]==1;
+ var m=L.circleMarker(it.ll,{renderer:cv,radius:rad(inT[i]),color:c,weight:2,fillColor:ex?c:'#fff',fillOpacity:ex?.4:.15});
+ var txt='<b>'+esc(p[2]||p[3])+'</b><br>'+NNAME[p[6]]+'<br>'+esc(p[4])+', '+esc(p[5])+'<br>Recibe: '+fmt(inT[i])+' t';
+ if(p[6]==0)txt+='<br>Envía (declarado): '+(p[8]?fmt(outT[i])+' t':'<i>no declara salidas</i>');
+ txt+='<br><i>Ubicación '+(ex?'registrada (RETC, geocodificada o manual)':'aproximada (centro de comuna)')+'</i>';
+ m.bindPopup(txt);
+ if(p[6]==0)m.on('click',function(e){L.DomEvent.stopPropagation(e);sel=i;drawRoutes()});
+ m.addTo(gN);mk.push([m,i]);
+}
+function drawCluster(c,kind,placed){
+ var n=c.m.length,col=kind=='g'?GCOL:NCOL[kind],ll=c.m[0].ll,g=kind=='g';
+ var d=g?Math.min(30,Math.round(14+2.5*Math.log(n)/Math.LN2)):Math.round(Math.min(48,Math.max(22,2*rad(c.t))));
+ // si el icono tapa a otro ya dibujado (de otro tipo), se desplaza lo justo para que ambos se lean
+ var p=map.latLngToLayerPoint(ll),r=d/2,moved=false;
+ for(var it=0;it<12;it++){var hit=null;
+  for(var j=0;j<placed.length;j++){var q=placed[j],dx=p.x-q.p.x,dy=p.y-q.p.y,dd=Math.sqrt(dx*dx+dy*dy);if(dd<r+q.r+1){hit=[q,dx,dy,dd];break}}
+  if(!hit)break;var q=hit[0],dd=hit[3],ux=dd>.5?hit[1]/dd:Math.cos(1+it),uy=dd>.5?hit[2]/dd:Math.sin(1+it);
+  p=L.point(q.p.x+ux*(r+q.r+2),q.p.y+uy*(r+q.r+2));moved=true}
+ placed.push({p:p,r:r});var pos=moved?map.layerPointToLatLng(p):ll;
+ var icon=L.divIcon({className:'clu',iconSize:[d,d],html:'<div style="width:'+d+'px;height:'+d+'px;border-color:'+col+';border-width:'+(g?1:2)+'px;background:'+(g?rgba(col,.22):'rgba(255,255,255,.88)')+';color:'+(g?'#1e3a8a':col)+'">'+n.toLocaleString('es-CL')+'</div>'});
+ var m=L.marker(pos,{icon:icon,riseOnHover:true,zIndexOffset:g?-1000:1000-100*kind}).addTo(gC);nC++;
+ m.bindTooltip('<b>'+n+' '+PLUR[kind]+'</b><br>'+fmt(c.t)+' t '+(g?'enviadas':'recibidas')+'<br><span class="small">Clic para acercar o listar</span>',{direction:'top',offset:[0,-d/2]});
+ m.on('click',function(e){L.DomEvent.stopPropagation(e);
+  var b=L.latLngBounds(c.m.map(function(x){return x.ll})),same=b.getNorthEast().distanceTo(b.getSouthWest())<30;
+  if(map.getZoom()<15&&!same){map.fitBounds(b.pad(.25),{maxZoom:16});return}
+  var rows=c.m.slice().sort(function(a,b){return b.t-a.t}).slice(0,40).map(function(x){return '<tr><td>'+esc(itemName(x))+'</td><td>'+fmt(x.t)+' t</td></tr>'}).join('');
+  L.popup({maxWidth:340}).setLatLng(ll).setContent('<b>'+n+' '+PLUR[kind]+'</b> en este punto'+(n>40?' (40 mayores)':'')+'<div class="plist"><table>'+rows+'</table></div>').openOn(map)});
+}
 function drawNodes(){
- gG.clearLayers();gN.clearLayers();mk=[];nG=0;nN=0;
- if(on('lg'))Object.keys(S.gT).forEach(function(g){var p=GE[g];nG++;
-  L.circleMarker([p[0],p[1]],{renderer:cv,radius:2.6,stroke:false,fillColor:'#1d4ed8',fillOpacity:.75})
-   .bindPopup('<b>'+esc(p[2])+'</b><br>Generador<br>'+esc(p[3])+', '+esc(p[4])+'<br>'+esc(p[5])+'<br>Envía a IRAR: '+fmt(S.gT[g])+' t').addTo(gG)});
- N.forEach(function(p,i){if(inT[i]<=0&&outT[i]<=0)return;if(!nodeOn(p[6]))return;nN++;
-  var c=NCOL[p[6]],ex=p[7]==1;
-  var m=L.circleMarker([p[0],p[1]],{renderer:cv,radius:rad(inT[i]),color:c,weight:2,fillColor:ex?c:'#fff',fillOpacity:ex?.4:.15});
-  var txt='<b>'+esc(p[2]||p[3])+'</b><br>'+NNAME[p[6]]+'<br>'+esc(p[4])+', '+esc(p[5])+'<br>Recibe: '+fmt(inT[i])+' t';
-  if(p[6]==0)txt+='<br>Envía (declarado): '+(p[8]?fmt(outT[i])+' t':'<i>no declara salidas</i>');
-  txt+='<br><i>Ubicación '+(ex?'registrada (RETC, geocodificada o manual)':'aproximada (centro de comuna)')+'</i>';
-  m.bindPopup(txt);
-  if(p[6]==0)m.on('click',function(e){L.DomEvent.stopPropagation(e);sel=i;drawRoutes()});
-  m.addTo(gN);mk.push([m,i]);});
+ gG.clearLayers();gN.clearLayers();gC.clearLayers();mk=[];nG=0;nN=0;nC=0;var groups={};
+ function push(k,it){(groups[k]=groups[k]||[]).push(it)}
+ if(on('lg'))Object.keys(S.gT).forEach(function(g){var p=GE[g];nG++;push('g',{ll:L.latLng(p[0],p[1]),t:S.gT[g],k:'g',i:+g})});
+ N.forEach(function(p,i){if(inT[i]<=0&&outT[i]<=0)return;if(!nodeOn(p[6]))return;nN++;push(p[6],{ll:L.latLng(p[0],p[1]),t:inT[i]||outT[i],k:p[6],i:i})});
+ var cl=on('cl'),C={},placed=[];
+ // 1) nodos sueltos (generadores debajo); 2) grupos, con prioridad IRAR > plantas > disposicion > otros > generadores
+ ['g',3,2,1,0].forEach(function(k){var it=groups[k];if(!it)return;
+  C[k]=cl?cluster(it):it.map(function(x){return {m:[x],t:x.t}});
+  C[k].forEach(function(c){if(c.m.length>1)return;drawSingle(c.m[0]);
+   if(k!=='g')placed.push({p:map.latLngToLayerPoint(c.m[0].ll),r:rad(inT[c.m[0].i])})})});
+ [0,1,2,3,'g'].forEach(function(k){(C[k]||[]).forEach(function(c){if(c.m.length>1)drawCluster(c,k,placed)})});
  legend();
 }
 function legend(){
@@ -358,7 +444,7 @@ function legend(){
   '<table class="r"><tr><td><span class="sw" style="background:'+NCOL[1]+'"></span>A planta</td><td>'+(100*o[1]/tot).toFixed(0)+'%</td></tr>'+
   '<tr><td><span class="sw" style="background:'+NCOL[2]+'"></span>A disposición final</td><td>'+(100*o[2]/tot).toFixed(0)+'%</td></tr>'+
   '<tr><td><span class="sw" style="background:#9ca3af"></span>Otra IRAR u otro</td><td>'+(100*(o[0]+o[3])/tot).toFixed(0)+'%</td></tr></table>';
- document.getElementById('cnt').textContent=nG+' generadores · '+nN+' instalaciones · '+nR+' flujos'+(sel!==null?' (IRAR seleccionada)':'');
+ document.getElementById('cnt').textContent=nG+' generadores · '+nN+' instalaciones'+(nC?' ('+nC+' grupos en pantalla)':'')+' · '+nR+' flujos'+(sel!==null?' (IRAR seleccionada)':'');
 }
 function drawRoutes(){
  gR.clearLayers();nR=0;var mt=+document.getElementById('mt').value,list=[],mx=1;
@@ -373,13 +459,133 @@ function drawRoutes(){
  nR=list.length;legend();
 }
 function refresh(){S=recompute();drawNodes();drawRoutes()}
-['yr','mt','lg','li','lp','ld','lr1','lr2'].forEach(function(id){document.getElementById(id).onchange=function(){sel=null;refresh()}});
+['yr','mt','lg','li','lp','ld','lr1','lr2','cl'].forEach(function(id){document.getElementById(id).onchange=function(){sel=null;refresh()}});
 mDiv.onchange=function(){sel=null;refresh()};
-map.on('click',function(){if(sel!==null){sel=null;drawRoutes()}});
-map.on('zoomend',function(){mk.forEach(function(a){a[0].setRadius(rad(inT[a[1]]))});legend()});
+map.on('click',function(){if(hi){map.removeLayer(hi);hi=null}if(sel!==null){sel=null;drawRoutes()}});
+map.on('zoomend',function(){if(on('cl'))drawNodes();else{mk.forEach(function(a){a[0].setRadius(rad(inT[a[1]]))});legend()}});
 refresh();
 (function(){var pts=N.filter(function(p){return p[6]==0}).map(function(p){return [p[0],p[1]]});if(pts.length)map.fitBounds(pts,{padding:[20,20]})})();
+
+// ---------- pestaña de datos
+var $=function(id){return document.getElementById(id)}, dv=$('dv');
+var TIPOS=[['g','Generadores'],['0','IRAR'],['1','Plantas de valorización'],['2','Disposición final'],['3','Otros destinos']];
+var TRAMOS=[['1','Generador → IRAR'],['2a','IRAR → planta'],['2b','IRAR → disposición final'],['2c','IRAR → otra IRAR u otro']];
+function showTab(d){dv.hidden=!d;$('panel').style.display=d?'none':'';$('tMap').className=d?'':'on';$('tData').className=d?'on':'';
+ if(d)dRender();else map.invalidateSize()}
+$('tMap').onclick=function(){showTab(false)};$('tData').onclick=function(){showTab(true)};
+['Todos'].concat(YEARS).forEach(function(y){var o=document.createElement('option');o.text=y;$('dYr').add(o)});$('dYr').value=YEARS[YEARS.length-1];
+MATS.forEach(function(m,i){var l=document.createElement('label');l.innerHTML='<input type="checkbox" data-m="'+i+'" checked><span class="sw" style="background:'+COL[i]+'"></span>'+m;$('dMats').appendChild(l)});
+$('dMAll').onclick=function(){var b=$('dMats').querySelectorAll('input'),any=[].some.call(b,function(c){return !c.checked});b.forEach(function(c){c.checked=any});dRender()};
+// universo de instalaciones: generadores y nodos de la red
+var U=GE.map(function(p,i){return {k:'g',i:i,id:p[6],nom:p[2],raz:p[7],com:p[3],reg:p[4],lat:p[0],lon:p[1],ex:1}})
+ .concat(N.map(function(p,i){return {k:String(p[6]),i:i,id:p[9],nom:p[2],raz:p[3],com:p[4],reg:p[5],lat:p[0],lon:p[1],ex:p[7]}}));
+function rIdx(r){var i=REGS.indexOf(r);return i<0?99:i}
+function fillReg(){var s={};U.forEach(function(u){if(u.reg)s[u.reg]=1});
+ var l=Object.keys(s).sort(function(a,b){return rIdx(a)-rIdx(b)||a.localeCompare(b)});
+ $('dReg').innerHTML='<option value="">Todas</option>'+l.map(function(r){return '<option>'+esc(r)+'</option>'}).join('')}
+function fillCom(){var r=$('dReg').value,s={},cur=$('dCom').value;U.forEach(function(u){if(u.com&&(!r||u.reg==r))s[u.com]=1});
+ var l=Object.keys(s).sort(function(a,b){return a.localeCompare(b,'es')});
+ $('dCom').innerHTML='<option value="">Todas</option>'+l.map(function(c){return '<option>'+esc(c)+'</option>'}).join('');if(s[cur])$('dCom').value=cur}
+function fillTipos(){var f=$('dVista').value=='f',L2=f?TRAMOS:TIPOS;$('dTiposT').textContent=f?'Tramo':'Tipo de instalación';$('dLadoW').hidden=!f;
+ $('dTipos').innerHTML=L2.map(function(t){return '<label><input type="checkbox" data-t="'+t[0]+'" checked>'+t[1]+'</label>'}).join('')}
+fillReg();fillCom();fillTipos();
+var sortK=null,sortD=-1,ROWS=[],COLS=[];
+function tiposOn(){var s={};$('dTipos').querySelectorAll('input').forEach(function(c){if(c.checked)s[c.dataset.t]=1});return s}
+function norm(s){return String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()}
+function okPlace(u,r,c){return (!r||u.reg==r)&&(!c||u.com==c)}
+function okQ(u,q){return !q||norm(u.nom).indexOf(q)>=0||norm(u.raz).indexOf(q)>=0||String(u.id)==q}
+function dCompute(){
+ var yv=$('dYr').value,yi=yv=='Todos'?-1:YEARS.indexOf(yv),ms=matsOf($('dMats')),ts=tiposOn(),r=$('dReg').value,c=$('dCom').value,q=norm($('dQ').value.trim()),M=MATS.length;
+ if($('dVista').value=='f'){
+  var lado=$('dLado').value,rows=[];
+  function U2(k,i){return k=='g'?U[i]:U[GE.length+i]}
+  function add(f,leg){if(yi>=0&&f[0]!=yi)return;if(!ms[f[3]])return;
+   var a=leg==1?U2('g',f[1]):U2('n',f[1]),b=U2('n',f[2]),tt=leg==1?'1':['2c','2a','2b','2c'][N[f[2]][6]];if(!ts[tt])return;
+   var pa=okPlace(a,r,c),pb=okPlace(b,r,c);if(!(lado=='a'?pa:lado=='b'?pb:(pa||pb)))return;
+   if(q&&!okQ(a,q)&&!okQ(b,q))return;
+   rows.push({anio:YEARS[f[0]],tramo:leg==1?'Generador → IRAR':['IRAR → otra IRAR','IRAR → planta','IRAR → disposición final','IRAR → otro'][N[f[2]][6]],idA:a.id,a:a.nom||a.raz,comA:a.com,regA:a.reg,idB:b.id,b:b.nom||b.raz,tipoB:NNAME[N[f[2]][6]],comB:b.com,regB:b.reg,mat:MATS[f[3]],t:f[4],_u:b})}
+  F1.forEach(function(f){add(f,1)});F2.forEach(function(f){add(f,2)});
+  COLS=[['anio','Año'],['tramo','Tramo'],['idA','ID VU origen'],['a','Origen'],['comA','Comuna origen'],['regA','Región origen'],['idB','ID VU destino'],['b','Destino'],['tipoB','Tipo destino'],['comB','Comuna destino'],['regB','Región destino'],['mat','Material'],['t','Toneladas',1]];
+  var oA={},oB={},tot=0;rows.forEach(function(x){tot+=x.t;oA[x.idA]=1;oB[x.idB]=1});
+  $('dTot').innerHTML='<b>'+rows.length.toLocaleString('es-CL')+'</b> flujos · <b>'+fmt(tot)+' t</b> · '+Object.keys(oA).length+' orígenes · '+Object.keys(oB).length+' destinos';
+  if(!sortK)sortK='t';return rows}
+ var gS=new Float64Array(GE.length),nI=new Float64Array(N.length),nO=new Float64Array(N.length),gm=new Float64Array(GE.length*M),nm=new Float64Array(N.length*M);
+ F1.forEach(function(f){if(yi>=0&&f[0]!=yi)return;if(!ms[f[3]])return;gS[f[1]]+=f[4];gm[f[1]*M+f[3]]+=f[4];nI[f[2]]+=f[4];nm[f[2]*M+f[3]]+=f[4]});
+ F2.forEach(function(f){if(yi>=0&&f[0]!=yi)return;if(!ms[f[3]])return;nO[f[1]]+=f[4];nI[f[2]]+=f[4];nm[f[2]*M+f[3]]+=f[4]});
+ function princ(a,i){var b=-1,bt=0;for(var j=0;j<M;j++)if(a[i*M+j]>bt){bt=a[i*M+j];b=j}return b<0?'':MATS[b]}
+ var rows=[],cnt={},sR=0,sE=0;
+ U.forEach(function(u){if(!ts[u.k])return;var g=u.k=='g',rec=g?null:nI[u.i],env=g?gS[u.i]:(u.k=='0'?(N[u.i][8]?nO[u.i]:null):null);
+  if(!(rec>0||env>0))return;if(!okPlace(u,r,c)||!okQ(u,q))return;
+  rows.push({id:u.id,nom:u.nom,raz:u.raz,tipo:g?'Generador':NNAME[+u.k],com:u.com,reg:u.reg,mat:g?princ(gm,u.i):princ(nm,u.i),rec:rec,env:env,
+   ub:u.ex?'Registrada':'Aprox. (comuna)',peso:rec>0?rec:env,_u:u});
+  cnt[u.k]=(cnt[u.k]||0)+1;sR+=rec||0;sE+=env||0});
+ COLS=[['id','ID VU'],['nom','Nombre'],['raz','Razón social'],['tipo','Tipo'],['com','Comuna'],['reg','Región'],['mat','Material principal'],['rec','Recibido (t)',1],['env','Enviado (t)',1],['ub','Ubicación'],['_ver','']];
+ var parts=TIPOS.filter(function(t){return cnt[t[0]]}).map(function(t){return cnt[t[0]]+' '+(t[0]=='g'?'generadores':t[0]=='0'?'IRAR':t[1].toLowerCase())});
+ $('dTot').innerHTML='<b>'+rows.length.toLocaleString('es-CL')+'</b> instalaciones'+(parts.length?' ('+parts.join(' · ')+')':'')+
+  (sR?' · Recibido: <b>'+fmt(sR)+' t</b>':'')+(sE?' · Enviado: <b>'+fmt(sE)+' t</b>':'')+
+  '<div class="small">Recibido: lo que llega a la instalación (desde generadores y otras IRAR). Enviado: lo que el generador entrega a IRAR, o lo que la IRAR declara como salida.</div>';
+ if(!sortK)sortK='peso';return rows
+}
+var MAXR=1000;
+function dRender(){
+ ROWS=dCompute();var k=sortK,d=sortD;
+ ROWS.sort(function(a,b){var x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
+  return (typeof x=='number'&&typeof y=='number'?x-y:String(x).localeCompare(String(y),'es'))*d});
+ $('dHead').innerHTML='<tr>'+COLS.map(function(c){return '<th data-k="'+c[0]+'" class="'+(c[2]?'n':'')+'">'+c[1]+(c[0]==k?(d>0?' ▲':' ▼'):'')+'</th>'}).join('')+'</tr>';
+ $('dBody').innerHTML=ROWS.slice(0,MAXR).map(function(r,j){return '<tr>'+COLS.map(function(c){var v=r[c[0]];
+  if(c[0]=='_ver')return '<td><a data-j="'+j+'">Ver en mapa</a></td>';
+  if(c[2])return '<td class="n">'+(v==null?(c[0]=='env'&&r.tipo=='IRAR'?'<i>no declara</i>':''):v.toLocaleString('es-CL',{maximumFractionDigits:1}))+'</td>';
+  return '<td>'+esc(v)+'</td>'}).join('')+'</tr>'}).join('');
+ $('dMore').textContent=ROWS.length>MAXR?'Se muestran las primeras '+MAXR.toLocaleString('es-CL')+' filas de '+ROWS.length.toLocaleString('es-CL')+'. El CSV incluye todas.':'';
+}
+$('dHead').onclick=function(e){var k=e.target.dataset&&e.target.dataset.k;if(!k||k=='_ver')return;if(sortK==k)sortD=-sortD;else{sortK=k;sortD=(k=='rec'||k=='env'||k=='t'||k=='peso')?-1:1}dRender()};
+$('dBody').onclick=function(e){var j=e.target.dataset&&e.target.dataset.j;if(j==null)return;var u=ROWS[+j]._u;
+ showTab(false);if(hi)map.removeLayer(hi);map.setView([u.lat,u.lon],15);
+ hi=L.circleMarker([u.lat,u.lon],{radius:20,color:'#f59e0b',weight:4,fill:false,interactive:false}).addTo(map)};
+$('dVista').onchange=function(){sortK=null;sortD=-1;fillTipos();dRender()};
+$('dReg').onchange=function(){fillCom();dRender()};
+['dYr','dCom','dLado'].forEach(function(id){$(id).onchange=dRender});
+$('dTipos').onchange=dRender;$('dMats').onchange=dRender;
+var qT;$('dQ').oninput=function(){clearTimeout(qT);qT=setTimeout(dRender,250)};
+$('dCsv').onclick=function(){
+ var cols=COLS.filter(function(c){return c[0]!='_ver'}),sep=';';
+ function cell(v){if(v==null)return '';if(typeof v=='number')return String(Math.round(v*100)/100).replace('.',',');v=String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+ var txt='﻿'+cols.map(function(c){return c[1]}).join(sep)+'\n'+ROWS.map(function(r){return cols.map(function(c){return cell(r[c[0]])}).join(sep)}).join('\n');
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));
+ a.download=($('dVista').value=='f'?'flujos':'instalaciones')+'_'+$('dYr').value+($('dReg').value?'_'+norm($('dReg').value).replace(/[^a-z0-9]+/g,'-'):'')+'.csv';
+ document.body.appendChild(a);a.click();a.remove()};
 </script></body></html>"""
+
+
+REG_ORDER = ["Arica y Parinacota", "Tarapacá", "Antofagasta", "Atacama", "Coquimbo", "Valparaíso",
+             "Metropolitana de Santiago", "Libertador General Bernardo O'Higgins", "Maule", "Ñuble", "Biobío",
+             "Araucanía", "Los Ríos", "Los Lagos", "Aysén del General Carlos Ibáñez del Campo",
+             "Magallanes y de la Antártica Chilena"]
+
+
+def _clave(s):
+    s = unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode().lower()
+    return " ".join(s.replace("gral.", "general").replace("region de ", "").replace("la araucania", "araucania").split())
+
+
+_REG_CANON = {_clave(r): r for r in REG_ORDER}
+
+
+def region_canonica(r):
+    """Unifica las variantes de nombre de region de SINADER (p. ej. 'La Araucanía' / 'Araucanía')."""
+    if not isinstance(r, str) or not r.strip():
+        return ""
+    return _REG_CANON.get(_clave(r), r.strip())
+
+
+def comunas_canonicas(nombres):
+    """Para cada variante de comuna (con o sin tilde) elige la forma con tildes como canonica."""
+    grupos = {}
+    for c in nombres:
+        if isinstance(c, str) and c.strip():
+            grupos.setdefault(_clave(c), set()).add(c.strip())
+    canon = {k: max(v, key=lambda x: (sum(ord(ch) > 127 for ch in x), x)) for k, v in grupos.items()}
+    return lambda c: canon.get(_clave(c), "") if isinstance(c, str) and c.strip() else ""
 
 
 def write_map(path, R):
@@ -388,24 +594,26 @@ def write_map(path, R):
     ok = nodes.dropna(subset=["lat"]).reset_index(drop=True)
     nidx = {k: i for i, k in enumerate(ok["id_vu"])}
     decl = set(R["t2"]["id_vu"])
+    pos, meta = R["loc"].pos, R["meta"]
+    gens = R["gens"]
+    com = comunas_canonicas(list(ok["comuna"]) + [meta.loc[k, "comuna"] for k in gens])
     N = []
     for _, r in ok.iterrows():
         la, lo = r["lat"], r["lon"]
         exact = int(r["ubicacion"] != "centroide comuna")
         if not exact:
             la += random.uniform(-.012, .012); lo += random.uniform(-.012, .012)
-        N.append([round(la, 5), round(lo, 5), r["nombre"] or "", r["razon_social"] or "", r["comuna"] or "",
-                  r["region"] or "", int(r["tipo"]), exact, int(r["id_vu"] in decl)])
-    pos, meta = R["loc"].pos, R["meta"]
-    gens = R["gens"]
+        N.append([round(la, 5), round(lo, 5), r["nombre"] or "", r["razon_social"] or "", com(r["comuna"]),
+                  region_canonica(r["region"]), int(r["tipo"]), exact, int(r["id_vu"] in decl), int(r["id_vu"])])
     gidx = {k: i for i, k in enumerate(gens)}
     GE = []
     for k in gens:
         m = meta.loc[k]
         nombre = m["nombre_establecimiento"] if isinstance(m["nombre_establecimiento"], str) else m["razon_social"]
         la, lo = R["loc"].punto(k)
-        GE.append([round(la, 5), round(lo, 5), nombre or "",
-                   m["comuna"] or "", m["region"] or "", m["rubro"] if isinstance(m["rubro"], str) else ""])
+        GE.append([round(la, 5), round(lo, 5), nombre or "", com(m["comuna"]), region_canonica(m["region"]),
+                   m["rubro"] if isinstance(m["rubro"], str) else "", int(k),
+                   m["razon_social"] if isinstance(m["razon_social"], str) else ""])
     years = sorted(set(R["t1"]["anio"]) | set(R["t2"]["anio"]))
     yidx = {a: i for i, a in enumerate(years)}
     F1 = [[yidx[a], gidx[g], nidx[d], int(m), round(float(t), 2)]
@@ -415,7 +623,7 @@ def write_map(path, R):
           for a, o, d, m, t in R["t2"][["anio", "id_vu", "trazabilidad__id_vu", "mat", "t"]].itertuples(index=False)
           if o in nidx and d in nidx and o != d]
     js = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
-    html = (HTML.replace("@YEARS@", js([str(a) for a in years])).replace("@MATS@", js(MATS))
+    html = (HTML.replace("@YEARS@", js([str(a) for a in years])).replace("@MATS@", js(MATS)).replace("@REGS@", js(REG_ORDER))
                 .replace("@COLORS@", js(MAT_COLORS)).replace("@N@", js(N)).replace("@GE@", js(GE))
                 .replace("@F1@", js(F1)).replace("@F2@", js(F2)))
     with open(path, "w", encoding="utf-8") as fh:
