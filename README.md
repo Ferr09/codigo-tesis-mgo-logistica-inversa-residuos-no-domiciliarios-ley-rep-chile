@@ -39,6 +39,8 @@ Salidas en `outputs/mapas/`:
 - `flujos_irar_destino.csv`: tramo 2, por año, IRAR, destino, tipo de destino y material.
 - `resumen_tramo2.csv`: por año, toneladas recibidas por las IRAR, porcentaje con destino declarado y reparto de las salidas entre planta y disposición final.
 
+Publicación web: el workflow `.github/workflows/pages.yml` sube `outputs/mapas/mapa_IRAR.html` a GitHub Pages cada vez que ese archivo cambia en `main`. Se activa una sola vez en Settings > Pages > Source: "GitHub Actions". Ojo: un sitio de GitHub Pages es público en internet aunque el repositorio sea privado (el acceso restringido solo existe en GitHub Enterprise Cloud).
+
 Lectura del mapa:
 - **Tamaño de un nodo**: toneladas que recibe con los filtros activos (escala raíz cuadrada, relativa al mayor nodo mostrado). Se reduce al alejar el zoom.
 - **Tramo 1** (línea continua, color del material) y **tramo 2** (línea punteada, color del destino). Grosor según toneladas. Las líneas son rectas, no rutas viales.
