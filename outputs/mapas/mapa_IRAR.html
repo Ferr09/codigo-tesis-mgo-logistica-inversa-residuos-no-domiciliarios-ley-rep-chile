@@ -84,6 +84,8 @@ input.tg:checked{background:var(--ac)}input.tg:checked::after{left:17px}
 .yb:hover{color:var(--tx);background:var(--hv)}.yb.on{background:var(--ac);color:var(--onac)}
 #play.on{background:var(--ac);color:var(--onac)}
 /* leaflet */
+.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.9) saturate(.35);transition:filter .25s}
+body.claro .leaflet-tile-pane{filter:saturate(.55) brightness(1.03) contrast(.95)}
 .leaflet-control-zoom{border:0!important;box-shadow:var(--sh)!important;border-radius:12px!important;overflow:hidden}
 .leaflet-control-zoom a{background:var(--bg)!important;color:var(--tx)!important;border-bottom:1px solid var(--line)!important;width:36px!important;height:36px!important;line-height:36px!important}
 .leaflet-bottom.leaflet-right{bottom:6px}
@@ -255,12 +257,12 @@ var $=function(id){return document.getElementById(id)};
 var movil=window.matchMedia('(max-width:760px)').matches;
 var map=L.map('map',{preferCanvas:true,zoomControl:false}).setView([-33.45,-70.66],5);
 L.control.zoom({position:'bottomright'}).addTo(map);
-var ATR='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a> · Datos: MMA SINADER-RETC';
-var TL={oscuro:L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:ATR}),
- claro:L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:ATR})};
+// mapa base: OpenStreetMap (sin clave de API). El tema oscuro se obtiene con un filtro CSS sobre las teselas.
+var OSM=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
+ attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Datos: MMA SINADER-RETC'}).addTo(map);
 var ICO={luna:'<path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/>',sol:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'};
-function setTema(t,redraw){if(TL[TEMA]&&map.hasLayer(TL[TEMA]))map.removeLayer(TL[TEMA]);TEMA=t;P=PAL[t];
- COL=P.m.slice();NCOL=P.n.slice();GCOL=P.g;TL[t].addTo(map);document.body.classList.toggle('claro',t=='claro');
+function setTema(t,redraw){TEMA=t;P=PAL[t];
+ COL=P.m.slice();NCOL=P.n.slice();GCOL=P.g;document.body.classList.toggle('claro',t=='claro');
  var st=document.documentElement.style;COL.forEach(function(c,i){st.setProperty('--m'+i,c)});NCOL.forEach(function(c,i){st.setProperty('--n'+i,c)});st.setProperty('--ng',GCOL);
  document.querySelector('meta[name=theme-color]').content=P.meta;
  $('bmI').innerHTML=t=='oscuro'?ICO.sol:ICO.luna;$('bmL').textContent=t=='oscuro'?'Tema claro':'Tema oscuro';
