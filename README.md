@@ -33,7 +33,7 @@ python python/irar_map.py --data-dir data/raw --out outputs/mapas
 La primera ejecución lee todos los .xlsx (unos 7 minutos) y guarda un cache en `.cache/` (no versionado); las siguientes tardan segundos. El cache se rehace solo si cambian los archivos.
 
 Salidas en `outputs/mapas/`:
-- `mapa_IRAR.html`: mapa sobre OpenStreetMap (requiere internet para el fondo) con generadores, IRAR, plantas de valorización y sitios de disposición final, y los dos tramos de flujo. Filtros por año, material y flujo mínimo; clic en una IRAR muestra lo que entra y sale de ella. El panel incluye un resumen del año.
+- `mapa_IRAR.html`: mapa sobre OpenStreetMap (requiere internet para el fondo) con generadores, IRAR, plantas de valorización y sitios de disposición final, y los dos tramos de flujo, con agrupación de nodos cercanos y una pestaña de consulta de datos. Filtros por año, material y flujo mínimo; clic en una IRAR muestra lo que entra y sale de ella. El panel incluye un resumen del año.
 - `irar_tabla.csv`: una fila por IRAR, con toneladas recibidas por año, si declara salidas y su ubicación.
 - `flujos_generador_irar.csv`: tramo 1, por año, generador, IRAR y material.
 - `flujos_irar_destino.csv`: tramo 2, por año, IRAR, destino, tipo de destino y material.
@@ -43,6 +43,12 @@ Lectura del mapa:
 - **Tamaño de un nodo**: toneladas que recibe con los filtros activos (escala raíz cuadrada, relativa al mayor nodo mostrado). Se reduce al alejar el zoom.
 - **Tramo 1** (línea continua, color del material) y **tramo 2** (línea punteada, color del destino). Grosor según toneladas. Las líneas son rectas, no rutas viales.
 - **Material**: pretratamiento declarado en la IRAR o, si no lo indica, el código LER. "Rechazo de clasificación" = LER 19 12 (residuos del tratamiento mecánico).
+- **Grupos (clusters)**: los nodos cercanos del mismo tipo se agrupan en un círculo con el número de instalaciones (se puede desactivar en el panel). Clic en un grupo acerca el mapa; si todas comparten la misma ubicación, muestra la lista. Cuando un grupo tapa a otro de distinto tipo, se desplaza unos píxeles; las líneas siempre llegan a la ubicación real.
+
+Pestaña **Datos** (botón arriba a la izquierda): consulta la misma base sin alterar el mapa.
+- **Instalaciones**: filtra por año, región, comuna, tipo (generador, IRAR, planta, disposición final, otro), material y texto (nombre, razón social o ID VU). Muestra el total de instalaciones y las toneladas recibidas y enviadas. *Recibido* = lo que llega a la instalación; *Enviado* = lo que un generador entrega a IRAR o lo que una IRAR declara como salida.
+- **Flujos**: lista cada flujo (año, origen, destino, material, toneladas) por tramo; región y comuna se aplican al origen, al destino o a cualquiera.
+- Clic en el encabezado de una columna para ordenar; *Ver en mapa* centra el mapa en la instalación; *Descargar CSV* exporta todas las filas filtradas (separador `;`, decimales con coma, listo para Excel en español). Las regiones con nombres distintos entre años en SINADER (p. ej. "La Araucanía" / "Araucanía") se unifican.
 
 Criterios y limitaciones:
 - IRAR = destino con `tratamiento_n2_name` que contiene "I.R.A.R"; se excluyen filas con `es_outlier = 1` y toneladas no positivas.
