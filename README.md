@@ -47,6 +47,8 @@ Lectura del mapa:
 - **Material**: pretratamiento declarado en la IRAR o, si no lo indica, el código LER. "Rechazo de clasificación" = LER 19 12 (residuos del tratamiento mecánico).
 - **Grupos (clusters)**: los nodos cercanos del mismo tipo se agrupan en un círculo con el número de instalaciones (se puede desactivar en el panel). Clic en un grupo acerca el mapa; si todas comparten la misma ubicación, muestra la lista. Cuando un grupo tapa a otro de distinto tipo, se desplaza unos píxeles; las líneas siempre llegan a la ubicación real.
 
+El panel lateral se oculta con la × y se vuelve a abrir con «Red y filtros». En celular el panel parte oculto y aparece como hoja inferior; en la pestaña Datos los filtros se despliegan con «Filtros» y la tabla se desliza hacia los lados.
+
 Pestaña **Datos** (botón arriba a la izquierda): consulta la misma base sin alterar el mapa.
 - **Instalaciones**: filtra por año, región, comuna, tipo (generador, IRAR, planta, disposición final, otro), material y texto (nombre, razón social o ID VU). Muestra el total de instalaciones y las toneladas recibidas y enviadas. *Recibido* = lo que llega a la instalación; *Enviado* = lo que un generador entrega a IRAR o lo que una IRAR declara como salida.
 - **Flujos**: lista cada flujo (año, origen, destino, material, toneladas) por tramo; región y comuna se aplican al origen, al destino o a cualquiera.

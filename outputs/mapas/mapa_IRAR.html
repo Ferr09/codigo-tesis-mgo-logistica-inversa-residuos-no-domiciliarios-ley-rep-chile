@@ -1,8 +1,8 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Red de logística inversa (SINADER)</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-html,body,#map{height:100%;margin:0}body{font-family:system-ui,sans-serif}
+html,body,#map{height:100%;margin:0}html,body{height:100dvh;overflow:hidden}body{font-family:system-ui,sans-serif}
 #panel{position:absolute;z-index:1000;top:10px;right:10px;width:262px;max-height:calc(100% - 20px);overflow:auto;background:#fff;padding:10px 12px;border-radius:6px;box-shadow:0 1px 5px rgba(0,0,0,.35);font-size:12px;line-height:1.5}
 #panel h4{margin:9px 0 3px;font-size:12px}
 #panel label{display:block;cursor:pointer}
@@ -38,10 +38,34 @@ table.r{border-collapse:collapse;width:100%;font-size:11px}table.r td{padding:1p
 #dTab tr:hover td{background:#f0fdf4}
 #dTab a{color:#15803d;cursor:pointer;text-decoration:underline;white-space:nowrap}
 #dMore{font-size:12px;color:#666;padding:6px}
+#pClose{position:absolute;top:6px;right:8px;border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:#555;padding:2px 4px}
+#pOpen{position:absolute;z-index:1000;top:10px;right:10px;border:0;background:#fff;border-radius:6px;box-shadow:0 1px 5px rgba(0,0,0,.35);padding:7px 12px;font:600 13px system-ui,sans-serif;cursor:pointer;color:#15803d}
+#pOpen[hidden],#panel[hidden]{display:none}
+#dTab table{min-width:1100px}
+#dTab{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#dFT{display:none}
+@media (max-width:700px){
+ #tabs{left:50%;transform:translateX(-50%);top:8px}
+ #tabs button{padding:8px 18px}
+ #panel{top:auto;bottom:0;right:0;left:0;width:auto;max-height:62dvh;border-radius:12px 12px 0 0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));font-size:13px}
+ #panel label{padding:2px 0}
+ #pOpen{top:auto;bottom:calc(16px + env(safe-area-inset-bottom));right:12px;padding:10px 16px;font-size:14px}
+ .leaflet-top.leaflet-left{top:48px}
+ #dv{padding:52px 8px calc(8px + env(safe-area-inset-bottom));font-size:12px}
+ #dFT{display:block;width:100%;text-align:left;border:0;background:#fff;border-radius:6px;padding:9px 12px;font:600 13px system-ui,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.2);cursor:pointer}
+ #dfil{margin-top:6px;max-height:55dvh;overflow:auto;gap:8px}
+ #dfil.cerrado{display:none}
+ #dfil .f{width:100%}#dfil select,#dfil input[type=text]{width:100%;min-width:0;font-size:16px}
+ #dTot{margin:8px 2px 6px}
+ #dTab table{min-width:900px;font-size:11px}
+ #dTab th,#dTab td{padding:4px 5px}
+}
 </style></head><body>
 <div id="map"></div>
 <div id="tabs"><button id="tMap" class="on">Mapa</button><button id="tData">Datos</button></div>
+<button id="pOpen" hidden>&#9776; Red y filtros</button>
 <div id="panel">
+<button id="pClose" title="Ocultar panel">&times;</button>
 <b>Red de logística inversa (SINADER)</b>
 <h4>Año</h4><select id="yr"></select>
 <h4>Material</h4><div id="mats"></div>
@@ -66,6 +90,7 @@ table.r{border-collapse:collapse;width:100%;font-size:11px}table.r td{padding:1p
 <div class="small" style="margin-top:6px">Clic en una IRAR: muestra solo lo que entra y sale de ella. Clic en un grupo: acerca el mapa. Clic en el mapa: vuelve a todo.</div>
 </div>
 <div id="dv" hidden>
+ <button id="dFT">Filtros &#9662;</button>
  <div id="dfil">
   <div class="f"><span>Ver</span><select id="dVista"><option value="i">Instalaciones</option><option value="f">Flujos</option></select></div>
   <div class="f"><span>Año</span><select id="dYr"></select></div>
@@ -221,7 +246,7 @@ refresh();
 var $=function(id){return document.getElementById(id)}, dv=$('dv');
 var TIPOS=[['g','Generadores'],['0','IRAR'],['1','Plantas de valorización'],['2','Disposición final'],['3','Otros destinos']];
 var TRAMOS=[['1','Generador → IRAR'],['2a','IRAR → planta'],['2b','IRAR → disposición final'],['2c','IRAR → otra IRAR u otro']];
-function showTab(d){dv.hidden=!d;$('panel').style.display=d?'none':'';$('tMap').className=d?'':'on';$('tData').className=d?'on':'';
+function showTab(d){dv.hidden=!d;$('panel').style.display=d?'none':'';$('pOpen').style.display=d?'none':'';$('tMap').className=d?'':'on';$('tData').className=d?'on':'';
  if(d)dRender();else map.invalidateSize()}
 $('tMap').onclick=function(){showTab(false)};$('tData').onclick=function(){showTab(true)};
 ['Todos'].concat(YEARS).forEach(function(y){var o=document.createElement('option');o.text=y;$('dYr').add(o)});$('dYr').value=YEARS[YEARS.length-1];
@@ -305,4 +330,11 @@ $('dCsv').onclick=function(){
  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));
  a.download=($('dVista').value=='f'?'flujos':'instalaciones')+'_'+$('dYr').value+($('dReg').value?'_'+norm($('dReg').value).replace(/[^a-z0-9]+/g,'-'):'')+'.csv';
  document.body.appendChild(a);a.click();a.remove()};
+// ---------- panel ocultable y ajustes para celular
+var movil=window.matchMedia('(max-width:700px)').matches;
+function panel(v){$('panel').hidden=!v;$('pOpen').hidden=v;setTimeout(function(){map.invalidateSize()},50)}
+$('pClose').onclick=function(){panel(false)};$('pOpen').onclick=function(){panel(true)};
+if(movil){panel(false);$('dfil').classList.add('cerrado')}
+$('dFT').onclick=function(){var c=$('dfil').classList.toggle('cerrado');this.innerHTML='Filtros '+(c?'&#9662;':'&#9652;')};
+window.addEventListener('resize',function(){map.invalidateSize()});
 </script></body></html>
