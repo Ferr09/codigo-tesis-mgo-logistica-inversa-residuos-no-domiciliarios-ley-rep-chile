@@ -136,6 +136,12 @@ class Locator:
     """Resuelve la ubicacion: manual > registro RETC > geocodificada > exacta > centroide de comuna."""
 
     def __init__(self, coords, geo_file, reg_file=REG_FILE):
+        # se descartan coordenadas declaradas fuera de Chile (incluye Isla de Pascua y Juan Fernandez)
+        dentro = coords["lat"].between(-56.5, -17.4) & coords["lon"].between(-110, -66)
+        malas = coords.loc[~dentro & coords["lat"].notna(), "id_vu"].nunique()
+        if malas:
+            print(f"Coordenadas fuera de Chile descartadas: {malas} instalaciones (se usa el centro de su comuna)")
+        coords = coords[dentro]
         self.pos = coords.groupby("id_vu")[["lat", "lon"]].median()
         ck = coords["comuna"].map(norm) + "|" + coords["region"].map(norm)
         self.cent = coords.assign(ck=ck).groupby("ck")[["lat", "lon"]].median()
@@ -161,6 +167,10 @@ class Locator:
         if k in self.pos.index:
             return tuple(self.pos.loc[k])
         return None
+
+    def centroide(self, comuna, region):
+        c = norm(comuna) + "|" + norm(region)
+        return tuple(self.cent.loc[c]) if c in self.cent.index else None
 
     def __call__(self, k, nombre, razon, comuna, region):
         if k in self.manual:
@@ -245,7 +255,13 @@ def build(coords, flows):
     # --- generadores (origen del tramo 1)
     res["excluido_otros_t"] = (t2_all[t2_all["mat"] == len(MATS) - 1].groupby("anio")["t"].sum()
                                .reindex(res.index).fillna(0).round(0))
-    gens = sorted(k for k in set(t1["id_vu"]) if loc.punto(k) is not None)
+    def gen_punto(k):  # coordenada propia del generador o, si no tiene, el centro de su comuna
+        p = loc.punto(k)
+        if p is None and k in meta.index:
+            p = loc.centroide(meta.loc[k, "comuna"], meta.loc[k, "region"])
+        return p
+    loc.gen_punto = gen_punto
+    gens = sorted(k for k in set(t1["id_vu"]) if gen_punto(k) is not None)
     return dict(loc=loc, meta=meta, t1=t1, t2=t2, nodes=nodes, idx=idx, tab=tab, res=res, gens=gens,
                 sin_coord_gen=t1["id_vu"].nunique() - len(gens))
 
@@ -376,13 +392,16 @@ function nodeOn(t){return [on('li'),on('lp'),on('ld'),on('ld')][t]}
 
 // ---------- agrupamiento de nodos cercanos (por tipo de nodo, en pixeles de pantalla)
 var CR=34;
+function zona(it){var p=it.k=='g'?GE[it.i]:N[it.i],reg=it.k=='g'?p[4]:p[5],com=it.k=='g'?p[3]:p[4];
+ return map.getZoom()<9?reg:reg+'|'+com}
+// agrupa solo instalaciones de la misma region (zoom < 9) o de la misma comuna (zoom >= 9)
 function cluster(items){
  var cells={},cl=[];
  items.sort(function(a,b){return b.t-a.t});
- items.forEach(function(it){var p=map.latLngToLayerPoint(it.ll),cx=Math.floor(p.x/CR),cy=Math.floor(p.y/CR),best=-1,bd=CR*CR;
-  for(var dx=-1;dx<=1;dx++)for(var dy=-1;dy<=1;dy++){var c=cells[(cx+dx)+','+(cy+dy)];
+ items.forEach(function(it){var p=map.latLngToLayerPoint(it.ll),cx=Math.floor(p.x/CR),cy=Math.floor(p.y/CR),best=-1,bd=CR*CR,z=zona(it);
+  for(var dx=-1;dx<=1;dx++)for(var dy=-1;dy<=1;dy++){var c=cells[z+'#'+(cx+dx)+','+(cy+dy)];
    if(c)for(var j=0;j<c.length;j++){var q=cl[c[j]],d=(q.p.x-p.x)*(q.p.x-p.x)+(q.p.y-p.y)*(q.p.y-p.y);if(d<bd){bd=d;best=c[j]}}}
-  if(best<0){cl.push({p:p,m:[it],t:it.t});var key=cx+','+cy;(cells[key]=cells[key]||[]).push(cl.length-1)}
+  if(best<0){cl.push({p:p,m:[it],t:it.t});var key=z+'#'+cx+','+cy;(cells[key]=cells[key]||[]).push(cl.length-1)}
   else{cl[best].m.push(it);cl[best].t+=it.t}});
  return cl;
 }
@@ -403,13 +422,13 @@ function drawSingle(it){
 function drawCluster(c,kind,placed){
  var n=c.m.length,col=kind=='g'?GCOL:NCOL[kind],ll=c.m[0].ll,g=kind=='g';
  var d=g?Math.min(30,Math.round(14+2.5*Math.log(n)/Math.LN2)):Math.round(Math.min(48,Math.max(22,2*rad(c.t))));
- // si el icono tapa a otro ya dibujado (de otro tipo), se desplaza lo justo para que ambos se lean
- var p=map.latLngToLayerPoint(ll),r=d/2,moved=false;
- for(var it=0;it<12;it++){var hit=null;
-  for(var j=0;j<placed.length;j++){var q=placed[j],dx=p.x-q.p.x,dy=p.y-q.p.y,dd=Math.sqrt(dx*dx+dy*dy);if(dd<r+q.r+1){hit=[q,dx,dy,dd];break}}
-  if(!hit)break;var q=hit[0],dd=hit[3],ux=dd>.5?hit[1]/dd:Math.cos(1+it),uy=dd>.5?hit[2]/dd:Math.sin(1+it);
-  p=L.point(q.p.x+ux*(r+q.r+2),q.p.y+uy*(r+q.r+2));moved=true}
- placed.push({p:p,r:r});var pos=moved?map.layerPointToLatLng(p):ll;
+ // el icono se ubica siempre sobre una instalacion real del grupo (asi nunca cae fuera del territorio):
+ // la mas cercana al centro del grupo que no tape a otro icono ya dibujado; si todas tapan, la que menos
+ var r=d/2,cx=0,cy=0,P=c.m.map(function(x){var q=map.latLngToLayerPoint(x.ll);cx+=q.x;cy+=q.y;return [q,x.ll]});
+ cx/=P.length;cy/=P.length;P.sort(function(a,b){return (a[0].x-cx)*(a[0].x-cx)+(a[0].y-cy)*(a[0].y-cy)-(b[0].x-cx)*(b[0].x-cx)-(b[0].y-cy)*(b[0].y-cy)});
+ function solape(q){var s=0;for(var j=0;j<placed.length;j++){var o=placed[j],dd=Math.sqrt((q.x-o.p.x)*(q.x-o.p.x)+(q.y-o.p.y)*(q.y-o.p.y)),v=r+o.r+1-dd;if(v>0)s+=v}return s}
+ var best=P[0],bs=Infinity;for(var j=0;j<Math.min(P.length,60);j++){var v=solape(P[j][0]);if(v<bs){bs=v;best=P[j]}if(v==0)break}
+ placed.push({p:best[0],r:r});var pos=best[1];ll=pos;
  var icon=L.divIcon({className:'clu',iconSize:[d,d],html:'<div style="width:'+d+'px;height:'+d+'px;border-color:'+col+';border-width:'+(g?1:2)+'px;background:'+(g?rgba(col,.22):'rgba(255,255,255,.88)')+';color:'+(g?'#1e3a8a':col)+'">'+n.toLocaleString('es-CL')+'</div>'});
  var m=L.marker(pos,{icon:icon,riseOnHover:true,zIndexOffset:g?-1000:1000-100*kind}).addTo(gC);nC++;
  m.bindTooltip('<b>'+n+' '+PLUR[kind]+'</b><br>'+fmt(c.t)+' t '+(g?'enviadas':'recibidas')+'<br><span class="small">Clic para acercar o listar</span>',{direction:'top',offset:[0,-d/2]});
@@ -610,7 +629,7 @@ def write_map(path, R):
     for k in gens:
         m = meta.loc[k]
         nombre = m["nombre_establecimiento"] if isinstance(m["nombre_establecimiento"], str) else m["razon_social"]
-        la, lo = R["loc"].punto(k)
+        la, lo = R["loc"].gen_punto(k)
         GE.append([round(la, 5), round(lo, 5), nombre or "", com(m["comuna"]), region_canonica(m["region"]),
                    m["rubro"] if isinstance(m["rubro"], str) else "", int(k),
                    m["razon_social"] if isinstance(m["razon_social"], str) else ""])
