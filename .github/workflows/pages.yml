@@ -26,6 +26,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # El repositorio usa hashes SHA-256 (64 caracteres) y actions/checkout solo reconoce los de
+          # 40: sin `ref` explícito intenta bajar el commit como si fuera una rama y falla.
+          ref: ${{ github.ref_name }}
           sparse-checkout: outputs/mapas/mapa_IRAR.html
           sparse-checkout-cone-mode: false
       - name: Preparar sitio
